@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Pedra Papel Tesoura - IA</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    img {
+      max-width: 250px;
+      margin-top: 15px;
+    }
+    #resultado {
+      font-size: 22px;
+      margin-top: 20px;
+      padding: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Pedra, Papel ou Tesoura</h1>
+  <p>Envie uma imagem com sua jogada</p>
+
+  <input type="file" accept="image/*" onchange="carregarImagem(event)">
+
+  <br>
+  <img id="imagem" />
+
+  <div id="resultado">Aguardando jogada...</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+
+  <script>
+    const URL = "URL_DO_MODELO/";
+
+    let model;
+
+    async function carregarModelo() {
+      model = await tmImage.load(
+        URL + "model.json",
+        URL + "metadata.json"
+      );
+    }
+
+    carregarModelo();
+
+    function jogadaComputador() {
+      const jogadas = ["Pedra", "Papel", "Tesoura"];
+      return jogadas[Math.floor(Math.random() * 3)];
+    }
+
+    function verificarResultado(jogador, computador) {
+      if (jogador === computador) return "🤝 Empate";
+
+      if (
+        (jogador === "Pedra" && computador === "Tesoura") ||
+        (jogador === "Papel" && computador === "Pedra") ||
+        (jogador === "Tesoura" && computador === "Papel")
+      ) {
+        return "🎉 Você venceu!";
+      } else {
+        return "😢 Você perdeu!";
+      }
+    }
+
+    async function carregarImagem(event) {
+      const img = document.getElementById("imagem");
+      img.src = URL.createObjectURL(event.target.files[0]);
+
+      img.onload = async () => {
+        const prediction = await model.predict(img);
+
+        let melhor = prediction[0];
+        for (let i = 1; i < prediction.length; i++) {
+          if (prediction[i].probability > melhor.probability) {
+            melhor = prediction[i];
+          }
+        }
+
+        const jogador = melhor.className;
+        const computador = jogadaComputador();
+        const resultadoJogo = verificarResultado(jogador, computador);
+
+        document.getElementById("resultado").innerHTML = `
+          🤖 IA reconheceu: <b>${jogador}</b><br>
+          💻 Computador jogou: <b>${computador}</b><br><br>
+          <strong>${resultadoJogo}</strong>
+        `;
+      }
+    }
+  </script>
+
+</body>
+</html>
